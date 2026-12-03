@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% macro card(p, drink) %}
+  {% set code, name, price, size = p %}
+  <button type="button" class="card" id="{{ code }}" onclick="openOptions(this)"
+          data-code="{{ code }}" data-name="{{ name | tr }}" data-price="{{ price }}"
+          data-size="{{ size or '' }}" data-drink="{{ 1 if drink else 0 }}"
+          data-milk="{{ 1 if code in with_milk else 0 }}">
+    <img src="{{ url_for('static', filename='img/' ~ code ~ '.jpg') }}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">
+    <span class="card-name">{{ name | tr }}</span>
+    <span class="card-price">{{ price | money }}</span>
+  </button>
+{% endmacro %}
+
+{% block content %}
+{% if drinks %}
+<h2>{{ _("Кофе и напитки") }}</h2>
+<div class="grid">{% for p in drinks %}{{ card(p, true) }}{% endfor %}</div>
+{% endif %}
+{% if food %}
+<h2>{{ _("Поесть") }}</h2>
+<div class="grid">{% for p in food %}{{ card(p, false) }}{% endfor %}</div>
+{% endif %}
+{% if not drinks and not food %}
+<p class="muted">{{ _("Сейчас всё разобрали — скоро пополним запасы.") }}</p>
+{% endif %}
+{% if cart_count %}
+  <a class="float button accent" href="{{ url_for('cart') }}">{{ _("В корзину · {n}", n=cart_count) }}</a>
+{% endif %}
+
+<dialog id="opts">
+  <form method="post" id="opts-form">
+    <img id="opts-img" alt="">
+    <div class="dialog-body">
+      <h3 id="opts-name"></h3>
+      <div id="opts-groups">
+      {% if milks %}
+      <div class="group" id="milk-group">
+        <div class="label">{{ _("Молоко") }}</div>
+        <div class="chips">
+          {% if regular_milk %}
+            <label><input type="radio" name="milk" value="" data-price="0"><span>{{ _("Обычное") }}</span></label>
+          {% endif %}
+          {% for id, name, price in milks %}
+            <label><input type="radio" name="milk" value="{{ id }}" data-price="{{ price }}"><span>{{ name | tr }} <small>+{{ price | money }}</small></span></label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if sugar | length > 1 %}
+      <div class="group">
+        <div class="label">{{ _("Сахар") }}</div>
+        <div class="chips">
+          {% for s in sugar %}
+            <label><input type="radio" name="sugar" value="{{ loop.index0 }}" {% if loop.first %}checked{% endif %}><span>{{ s | tr }}</span></label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if syrups %}
+      <div class="group">
+        <div class="label">{{ _("Сироп") }}</div>
+        <div class="chips">
+          <label><input type="radio" name="syrup" value="" data-price="0" checked><span>{{ _("Без сиропа") }}</span></label>
+          {% for id, kind, name, price in syrups %}
+            <label><input type="radio" name="syrup" value="{{ id }}" data-price="{{ price }}"><span>{{ name | tr }} <small>+{{ price | money }}</small></span></label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if toppings %}
+      <div class="group">
+        <div class="label">{{ _("Посыпка") }}</div>
+        <div class="chips">
+          <label><input type="radio" name="topping" value="" data-price="0" checked><span>{{ _("Без посыпки") }}</span></label>
+          {% for id, kind, name, price in toppings %}
+            <label><input type="radio" name="topping" value="{{ id }}" data-price="{{ price }}"><span>{{ name | tr }} <small>+{{ price | money }}</small></span></label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="button ghost" onclick="opts.close()">{{ _("Отмена") }}</button>
+        <button class="button accent" id="opts-submit" autofocus>{{ _("Добавить") }}</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const opts = document.getElementById("opts");
+  const form = document.getElementById("opts-form");
+  const ADD = {{ _("Добавить") | tojson }}, ML = {{ _("мл") | tojson }};
+  let base = 0;
+
+  function fmt(n) { return n.toLocaleString("ru-RU").replace(/ /g, " ") + " ₸"; }
+
+  function updatePrice() {
+    let sum = base;
+    form.querySelectorAll("input[data-price]:checked").forEach(i => sum += +i.dataset.price);
+    document.getElementById("opts-submit").textContent = ADD + " · " + fmt(sum);
+  }
+
+  function openOptions(btn) {
+    form.reset();
+    form.action = "{{ url_for('add', code='__') }}".replace("__", btn.dataset.code);
+    base = +btn.dataset.price;
+    const drink = btn.dataset.drink === "1";
+    document.getElementById("opts-name").textContent = btn.dataset.name + (drink ? " · " + btn.dataset.size + " " + ML : "");
+    document.getElementById("opts-groups").hidden = !drink;  // у еды нет сахара и сиропов
+    const milkGroup = document.getElementById("milk-group");
+    if (milkGroup) {  // выбор молока — только у напитков с молоком; по умолчанию первое доступное
+      const withMilk = btn.dataset.milk === "1";
+      milkGroup.hidden = !withMilk;
+      milkGroup.querySelectorAll("input").forEach(i => i.disabled = !withMilk);
+      if (withMilk) milkGroup.querySelector("input").checked = true;
+    }
+    document.getElementById("opts-img").src = btn.querySelector("img").src;
+    updatePrice();
+    opts.showModal();
+  }
+
+  form.addEventListener("change", updatePrice);
+  opts.addEventListener("click", e => { if (e.target === opts) opts.close(); });
+</script>
+{% endblock %}

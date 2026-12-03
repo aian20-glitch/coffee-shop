@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('reports') }}">{{ _("← Все отчёты") }}</a></p>
+<div class="title-row">
+  <h2>{{ _("Отчёт №{id}", id=head[0]) }} <span class="muted small">{{ _("отправлен {at}", at=head[1]) }}</span></h2>
+  <span class="actions">
+    <a class="button ghost" href="{{ url_for('report_pdf_file', report_id=head[0]) }}" target="_blank">{{ _("Открыть PDF") }}</a>
+    <a class="button" href="{{ url_for('report_pdf_file', report_id=head[0], download=1) }}">{{ _("Скачать PDF") }}</a>
+  </span>
+</div>
+<div class="stats">
+  <div class="panel"><div class="muted small">{{ _("Заказы") }}</div><div class="big">{{ head[2] }}</div></div>
+  <div class="panel"><div class="muted small">{{ _("Выручка") }}</div><div class="big">{{ head[3] | money }}</div></div>
+  <div class="panel"><div class="muted small">{{ _("Средний чек") }}</div><div class="big">{{ (head[3] / head[2]) | money }}</div></div>
+</div>
+<h3>{{ _("По товарам") }}</h3>
+<div class="panel flush">
+  <table class="orders">
+    <thead><tr><th>{{ _("Товар") }}</th><th class="num">{{ _("Продано") }}</th><th class="num">{{ _("Сумма") }}</th></tr></thead>
+    <tbody>
+    {% for name, qty, sum in by_product %}
+      <tr><td>{{ name | tr }}</td><td class="num">{{ qty }}</td><td class="num">{{ sum | money }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<h3>{{ _("Заказы") }}</h3>
+<div class="panel flush">{% include "_orders_table.html" %}</div>
+{% if consumption %}
+<h3>{{ _("Расход склада") }}</h3>
+<div class="panel flush">
+  <table class="orders">
+    <thead><tr><th>{{ _("Ингредиент") }}</th><th class="num">{{ _("Списано") }}</th></tr></thead>
+    <tbody>{% for name, qty in consumption %}<tr><td>{{ name | tr }}</td><td class="num">{{ qty }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

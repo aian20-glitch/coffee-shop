@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h2>{{ _("Склад") }}</h2>
+
+<h3>{{ _("Остатки") }}</h3>
+<div class="panel flush">
+  <table class="orders">
+    <thead><tr><th>{{ _("Ингредиент") }}</th><th class="num">{{ _("Осталось") }}</th><th class="num">{{ _("Минимум надо") }}</th>
+      <th>{{ _("Ближайший срок") }}</th><th></th></tr></thead>
+    <tbody>
+    {% for id, name, unit, stock, low in items %}
+      {% set p = plan[id] %}
+      <tr class="{% if stock <= 0 %}empty{% elif stock < low %}low{% endif %}">
+        <td><b>{{ name | tr }}</b></td>
+        <td class="num nowrap"><b>{{ stock | amount(unit) }}</b></td>
+        <td class="num nowrap muted">{{ low | amount(unit) }}</td>
+        <td class="nowrap muted">{{ p.expires or "" }}</td>
+        <td class="nowrap">
+          {% if stock <= 0 %}<span class="tag empty">{{ _("нет в наличии") }}</span>{% endif %}
+          {% if 0 < stock < low %}<span class="tag low">{{ _("заканчивается") }}</span>{% endif %}
+          {% if p.order %}<span class="tag">{{ _("в заявке") }}{% if p.delivery %} · {{ p.delivery | weekday }}{% endif %}</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h3>{{ _("Хватит на") }}</h3>
+<div class="panel flush">
+  <table class="orders">
+    <thead><tr><th>{{ _("Товар") }}</th><th>{{ _("На одну порцию") }}</th><th class="num">{{ _("Порций") }}</th></tr></thead>
+    <tbody>
+    {% for r in recipes %}
+      <tr class="{% if r.portions == 0 %}empty{% elif r.portions < 10 %}low{% endif %}">
+        <td><b>{{ r.name | tr }}</b></td>
+        <td class="muted small">{{ r.parts | join(" · ") }}</td>
+        <td class="num"><b>{{ r.portions }}</b></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted small">{{ _("Ингредиенты списываются сами: по каждому заказу (сахар 5 г на ложку, сиропы и посыпки, если их выбрали) и по истечении срока годности. Расходуем по порядку: сначала то, что раньше испортится. Если чего-то не хватает, товар или добавка в меню становятся недоступны.") }}</p>
+
+<h3>{{ _("Движение") }}</h3>
+<div class="panel flush">
+  <table class="orders">
+    <thead><tr><th>{{ _("Время") }}</th><th>{{ _("Ингредиент") }}</th><th class="num">{{ _("Количество") }}</th><th>{{ _("Основание") }}</th></tr></thead>
+    <tbody>
+    {% for at, name, unit, qty, note, order_id in moves %}
+      <tr>
+        <td class="nowrap muted">{{ at }}</td>
+        <td>{{ name | tr }}</td>
+        <td class="num nowrap {{ 'plus' if qty > 0 else '' }}"><b>{{ '+' if qty > 0 else '−' }}{{ (qty | abs) | amount(unit) }}</b></td>
+        <td class="muted">{% if order_id %}{{ _("заказ №{id}", id=order_id) }}{% else %}{{ note | note }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<details class="manual">
+  <summary>{{ _("Вручную: если фото не помогло") }}</summary>
+  <div class="stock-forms">
+    <form method="post" action="{{ url_for('stock_supply') }}" class="panel stock-form">
+      <h3>{{ _("Поставка или списание") }}</h3>
+      <div class="fields">
+        <select name="ingredient" id="sup-ing" required>
+          <option value="">{{ _("Ингредиент…") }}</option>
+          {% for id, name, unit, stock, low in items %}
+            <option value="{{ id }}" data-unit="{{ unit }}">{{ _("{name} — сейчас {have}", name=name | tr, have=stock | amount(unit)) }}</option>
+          {% endfor %}
+        </select>
+        <input type="number" name="amount" min="0.01" step="any" placeholder="{{ _('Сколько') }}" required>
+        <select name="unit" id="sup-unit"><option>—</option></select>
+      </div>
+      <input type="text" name="note" placeholder="{{ _('Комментарий') }}">
+      <div class="buttons">
+        <button class="button" name="op" value="plus">{{ _("Принять на склад") }}</button>
+        <button class="button ghost" name="op" value="minus">{{ _("Списать") }}</button>
+      </div>
+    </form>
+
+    <form method="post" action="{{ url_for('stock_new') }}" class="panel stock-form">
+      <h3>{{ _("Новый ингредиент") }}</h3>
+      <div class="fields">
+        <input type="text" name="name" placeholder="{{ _('Название') }}" required>
+        <select name="unit">{% for u in units %}<option value="{{ u }}">{{ _(u) }}</option>{% endfor %}</select>
+      </div>
+      <input type="number" name="low_level" min="0" step="any" placeholder="{{ _('Минимум надо (в мл, г или шт)') }}">
+      <button class="button ghost">{{ _("Добавить") }}</button>
+    </form>
+  </div>
+</details>
+
+{% if scans %}
+<h3>{{ _("Последние фото") }}</h3>
+<div class="panel flush">
+  <table class="orders">
+    <tbody>
+    {% for s in scans %}
+      <tr class="{% if s.status == 'error' %}empty{% endif %}">
+        <td class="thumb">{% if s.image %}<a href="{{ url_for('static', filename=s.image) }}" target="_blank"><img src="{{ url_for('static', filename=s.image) }}" loading="lazy" decoding="async" alt="{{ _('Фото №{id}', id=s.id) }}"></a>{% endif %}</td>
+        <td>
+          <b>№{{ s.id }} · {{ _("поставка") if s.mode == "supply" else _("пересчёт") }}</b>
+          <span class="muted small">· {{ s.at }} · {{ s.source | tr }}</span>
+          {% if s.status == 'error' %}
+            <div>{{ s.error }}</div>
+          {% else %}
+            <div>
+              {% for a in s.applied %}{{ a.name | tr }} <b class="{{ 'plus' if a.delta > 0 else '' }}">{{ '+' if a.delta > 0 else '−' }}{{ (a.delta | abs) | amount(a.unit) }}</b>{% if a.expires %} <span class="muted small">{{ _("до {d}", d=a.expires) }}</span>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
+              {% if s.status == 'draft' %}<span class="muted">{{ _("ждёт подтверждения в боте") }}</span>{% elif not s.applied %}<span class="muted">{{ _("ничего не принято") if s.mode == "supply" else _("расхождений нет") }}</span>{% endif %}
+              {% if s.same and s.applied %}<span class="muted small"> · {{ _("совпало: {n}", n=s.same) }}</span>{% endif %}
+            </div>
+            {% for k in s.skipped_text %}<div class="muted small">{{ _("не принято") }}: {{ k }}</div>{% endfor %}
+            {% for d in s.draft %}<div class="small">{{ d }}</div>{% endfor %}
+            {% if s.comment %}<div class="muted small">{{ s.comment }}</div>{% endif %}
+          {% endif %}
+        </td>
+        <td class="nowrap">
+          {% if s.status == 'applied' and (s.applied) %}
+            <form method="post" action="{{ url_for('stock_scan_undo', scan_id=s.id) }}">
+              <button class="button ghost small-btn">{{ _("Отменить") }}</button>
+            </form>
+          {% elif s.status == 'undone' %}<span class="tag low">{{ _("отменено") }}</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ing = document.getElementById("sup-ing"), unit = document.getElementById("sup-unit");
+  const choices = { "мл": ["л", "мл"], "г": ["кг", "г"], "шт": ["шт"] };
+  function fillUnits() {
+    const u = ing.selectedOptions[0]?.dataset.unit;
+    unit.innerHTML = (choices[u] || ["—"]).map(x => `<option>${x}</option>`).join("");
+  }
+  ing.addEventListener("change", fillUnits);
+  fillUnits();  // браузер мог восстановить выбранный ингредиент после обновления страницы
+</script>
+{% endblock %}

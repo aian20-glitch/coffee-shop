@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<div class="panel scan">
+  <h2>{{ _("Вход для персонала") }}</h2>
+  <form method="post" class="stack">
+    <input name="password" type="password" placeholder="{{ _('Пароль') }}" autocomplete="current-password" autofocus required>
+    <button class="button wide">{{ _("Войти") }}</button>
+  </form>
+</div>
+{% endblock %}

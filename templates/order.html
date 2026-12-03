@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<div class="panel done">
+  <div class="muted small">{{ _("Заказ") }}</div>
+  <div class="big">№{{ order.id }}</div>
+  <p>{{ _("Принят {at}. Готовит бариста", at=order.created_at) }} <b>{{ order.barista }}</b>.</p>
+</div>
+<div class="panel">
+  {% for it in order["items"] %}
+    <div class="line">
+      <div class="line-name">{{ it.name | tr }}
+        {% if it.options %}<div class="muted small">{{ it.options }}</div>{% endif %}</div>
+      <span class="muted">{{ it.qty }} × {{ it.price | money }}</span>
+      <span class="price">{{ (it.qty * it.price) | money }}</span>
+    </div>
+  {% endfor %}
+  <div class="total"><span>{{ _("Итого") }}</span><span>{{ order.total | money }}</span></div>
+</div>
+<p><a href="{{ url_for('menu') }}">{{ _("← Заказать ещё") }}</a></p>
+{% set back = _("Через {n} с — на главный экран", n="|").split("|") %}
+<p class="muted small">{{ back[0] }}<span id="back-in">15</span>{{ back[1] }}</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let left = 15;
+  const el = document.getElementById("back-in");
+  setInterval(() => {
+    left -= 1;
+    if (left <= 0) location.href = "{{ url_for('menu') }}";
+    else el.textContent = left;
+  }, 1000);
+</script>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<h2>{{ _("Корзина") }}</h2>
+{% if not lines %}
+  <p class="muted">{{ _("Пока пусто.") }} <a href="{{ url_for('menu') }}">{{ _("Вернуться в меню") }}</a></p>
+{% else %}
+  <div class="panel">
+    {% for l in lines %}
+      <div class="line">
+        <img src="{{ url_for('static', filename='img/' ~ l.code ~ '.jpg') }}" alt="" onerror="this.style.visibility='hidden'">
+        <div class="line-name">
+          {{ l.name | tr }}{% if l.size %} <span class="muted small">{{ l.size }} {{ _("мл") }}</span>{% endif %}
+          {% if l.options %}<div class="muted small">{{ l.options }}</div>{% endif %}
+        </div>
+        <span class="stepper">
+          <form method="post" action="{{ url_for('change') }}">
+            <input type="hidden" name="index" value="{{ l.index }}"><input type="hidden" name="op" value="minus">
+            <button class="round">−</button>
+          </form>
+          <span class="count">{{ l.qty }}</span>
+          <form method="post" action="{{ url_for('change') }}">
+            <input type="hidden" name="index" value="{{ l.index }}"><input type="hidden" name="op" value="plus">
+            <button class="round">+</button>
+          </form>
+        </span>
+        <span class="price">{{ (l.unit_price * l.qty) | money }}</span>
+      </div>
+    {% endfor %}
+    <div class="total"><span>{{ _("Итого") }}</span><span>{{ total | money }}</span></div>
+  </div>
+
+  {% if missing %}
+    <p class="error">{{ _("Пока вы выбирали, закончилось: {missing}. Уменьшите количество или уберите позицию.", missing=missing) }}</p>
+  {% elif customer %}
+    <form method="post" action="{{ url_for('checkout') }}">
+      <button class="button accent wide">{{ _("Оформить заказ · {total}", total=total | money) }}</button>
+    </form>
+  {% else %}
+    <div class="panel qr">
+      <div class="qr-code">{{ qr_svg | safe }}</div>
+      <div>
+        <h3>{{ _("Отсканируйте телефоном") }}</h3>
+        <p class="muted">{{ _("Откройте камеру и наведите на код. На телефоне введите номер — и вы внутри. В следующий раз телефон вас запомнит.") }}</p>
+        <p class="muted small">{{ _("Телефон и компьютер должны быть в одной Wi-Fi сети.") }}</p>
+        <p class="small"><a href="{{ url_for('scan', token=token) }}">{{ _("Нет телефона под рукой? Войти здесь") }}</a></p>
+      </div>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if lines and not customer %}
+<script>
+  // Ждём, пока телефон подтвердит вход. Следующий вопрос — только после ответа на прошлый,
+  // сбой сети или перезапуск сервера не роняют скрипт, в фоновой вкладке не спрашиваем.
+  async function poll() {
+    if (!document.hidden) {
+      try {
+        const r = await fetch("{{ url_for('qr_status') }}", { cache: "no-store" });
+        const s = r.ok ? await r.json() : {};
+        if (s.ok || s.expired) return location.reload();  // вошли — или QR истёк: покажем новый
+      } catch (e) { /* спросим ещё раз через 2 с */ }
+    }
+    setTimeout(poll, 2000);
+  }
+  setTimeout(poll, 2000);
+</script>
+{% endif %}
+{% endblock %}

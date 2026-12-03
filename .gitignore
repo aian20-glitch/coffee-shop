@@ -1,0 +1,15 @@
+#connections
+.env
+
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+*.db
+*.db.*
+*.db-journal
+*.bak
+
+# фото, присланные боту
+static/scans/

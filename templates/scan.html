@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<div class="panel scan">
+  {% if step == "expired" %}
+    <h2>{{ _("QR устарел") }}</h2>
+    <p class="muted">{{ _("Обновите страницу корзины на компьютере и отсканируйте код ещё раз.") }}</p>
+
+  {% elif step == "done" %}
+    <h2>{{ _("Готово ✓") }}</h2>
+    <p class="muted">{{ _("Вы вошли. Вернитесь к экрану с корзиной — заказ можно оформлять.") }}</p>
+
+  {% elif step == "confirm" %}
+    <h2>{{ _("Это вы?") }}</h2>
+    <p><b>{{ me[1] }}</b> <span class="muted">{{ me[2] or "" }}</span></p>
+    <form method="post"><input type="hidden" name="action" value="confirm">
+      <button class="button wide">{{ _("Войти") }}</button></form>
+    <form method="post"><input type="hidden" name="action" value="forget">
+      <button class="button ghost wide">{{ _("Это не я") }}</button></form>
+
+  {% elif step == "name" %}
+    <h2>{{ _("Как вас зовут?") }}</h2>
+    <p class="muted">{{ _("Номер {phone} у нас впервые — создадим аккаунт.", phone=phone) }}</p>
+    <form method="post" class="stack">
+      <input type="hidden" name="phone" value="{{ phone }}">
+      <input name="name" placeholder="{{ _('Имя') }}" autofocus required>
+      <button class="button wide">{{ _("Готово") }}</button>
+    </form>
+
+  {% else %}
+    <h2>{{ _("Вход") }}</h2>
+    <p class="muted">{{ _("Введите номер телефона.") }}</p>
+    <form method="post" class="stack">
+      <input name="phone" type="tel" placeholder="+7 701 111 22 33" value="{{ phone or '' }}" autofocus required>
+      <button class="button wide">{{ _("Дальше") }}</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

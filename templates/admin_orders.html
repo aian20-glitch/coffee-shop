@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block head %}<meta http-equiv="refresh" content="10">{% endblock %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h2>{{ _("Заказы") }} <span class="muted small">{{ _("последние 100 · обновляется каждые 10 секунд") }}</span></h2>
+<div class="panel flush">{% include "_orders_table.html" %}</div>
+{% endblock %}

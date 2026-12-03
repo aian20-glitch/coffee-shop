@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="{{ lang() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if site == "admin" %}{{ _("Кофейня · персонал") }}{% else %}{{ _("Кофейня") }}{% endif %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {# Шрифт с Google не держит страницу: сначала системный, Onest подменит, когда догрузится.
+     Без интернета (телефон в Wi-Fi кафе) страница больше не ждёт таймаута. #}
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap"
+        media="print" onload="this.media='all'">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header>
+    <div class="bar">
+      {% if site == "admin" %}
+        <a href="{{ url_for('orders') }}" class="logo">{{ _("Кофейня") }} <span>{{ _("персонал") }}</span></a>
+        <nav>
+          {% if staff %}
+          <a href="{{ url_for('orders') }}" {% if request.endpoint == 'orders' %}class="on"{% endif %}>{{ _("Заказы") }}</a>
+          <a href="{{ url_for('stock_page') }}" {% if request.endpoint.startswith('stock') %}class="on"{% endif %}>{{ _("Склад") }}</a>
+          <a href="{{ url_for('reports') }}" {% if request.endpoint.startswith('report') %}class="on"{% endif %}>{{ _("Бухгалтерия") }}</a>
+          {% endif %}
+          {% include "_lang.html" %}
+          {% if staff %}
+          <form method="post" action="{{ url_for('logout') }}" class="inline"><button class="link muted">{{ _("Выйти") }}</button></form>
+          {% endif %}
+        </nav>
+      {% else %}
+        <a href="{{ url_for('menu') }}" class="logo">{{ _("Кофейня") }}</a>
+        <nav>
+          {% if customer %}
+            <span class="muted">{{ customer.name }}</span>
+            <a href="{{ url_for('logout') }}" class="muted">{{ _("Выйти") }}</a>
+          {% endif %}
+          {% include "_lang.html" %}
+          <a href="{{ url_for('cart') }}" class="pill">{{ _("Корзина") }}{% if cart_count %} <span class="badge">{{ cart_count }}</span>{% endif %}</a>
+        </nav>
+      {% endif %}
+    </div>
+  </header>
+  <main class="{% block width %}{% endblock %}">
+    {% for kind, msg in get_flashed_messages(with_categories=true) %}
+      <p class="{{ 'ok' if kind == 'ok' else 'error' }}">{{ msg }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <script>
+    // Двойной клик по кнопке формы отправлял её дважды: два заказа, «+» засчитывался не так.
+    // Вторая отправка той же формы игнорируется, пока грузится следующая страница.
+    document.addEventListener("submit", e => {
+      if (e.target.dataset.sent) e.preventDefault();
+      else e.target.dataset.sent = "1";
+    });
+    // Вернулись кнопкой «Назад» — страница из кэша, формы снова можно отправлять.
+    addEventListener("pageshow", e => {
+      if (e.persisted) document.querySelectorAll("form[data-sent]").forEach(f => delete f.dataset.sent);
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

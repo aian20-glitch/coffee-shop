@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block width %}wide{% endblock %}
+{% block content %}
+<h2>{{ _("Бухгалтерия") }}</h2>
+<div class="panel progress-panel">
+  <div>{{ _("Каждые {size} заказов отчёт уходит бухгалтеру автоматически.", size=size) }}
+    {{ _("Сейчас в очереди") }} <b>{{ pending }}</b> {{ _("из {size}", size=size) }}.</div>
+  <div class="progress"><div style="width: {{ pending * 100 // size }}%"></div></div>
+</div>
+<div class="panel flush">
+  <table class="orders">
+    <thead><tr><th>{{ _("Отчёт") }}</th><th>{{ _("Отправлен") }}</th><th>{{ _("Период") }}</th><th>{{ _("Заказы") }}</th><th class="num">{{ _("Выручка") }}</th><th></th></tr></thead>
+    <tbody>
+    {% for id, created_at, count, revenue, first in reports %}
+      <tr>
+        <td><a href="{{ url_for('report', report_id=id) }}"><b>№{{ id }}</b></a></td>
+        <td>{{ created_at }}</td>
+        <td class="muted">{{ first }} — {{ created_at }}</td>
+        <td>{{ count }}</td>
+        <td class="num"><b>{{ revenue | money }}</b></td>
+        <td class="num"><a href="{{ url_for('report_pdf_file', report_id=id, download=1) }}">PDF</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

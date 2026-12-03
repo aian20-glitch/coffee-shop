@@ -1,0 +1,19 @@
+<table class="orders">
+  <thead><tr><th>{{ _("№") }}</th><th>{{ _("Время") }}</th><th>{{ _("Клиент") }}</th><th>{{ _("Бариста") }}</th><th>{{ _("Состав") }}</th><th class="num">{{ _("Сумма") }}</th></tr></thead>
+  <tbody>
+  {% for o in orders %}
+    <tr>
+      <td class="muted">{{ o.id }}</td>
+      <td class="nowrap">{{ o.created_at }}</td>
+      <td><b>{{ o.customer }}</b><div class="muted small nowrap">{{ o.phone }}</div></td>
+      <td>{{ o.barista }}</td>
+      <td>
+        {% for it in o["items"] %}
+          <div>{{ it.qty }} × {{ it.name | tr }}{% if it.options %} <span class="muted small">— {{ it.options }}</span>{% endif %}</div>
+        {% endfor %}
+      </td>
+      <td class="num nowrap"><b>{{ o.total | money }}</b></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
