@@ -376,4 +376,4 @@ def order(order_id):
 if __name__ == "__main__":
     migrate()
     print(f" * С телефона: http://{lan_ip()}:{PORT}")
-    app.run(host="0.0.0.0", port=PORT)
+    app.run(host="0.0.0.0", port=PORT, load_dotenv=False)  # .env читает config.py

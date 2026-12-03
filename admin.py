@@ -245,4 +245,4 @@ if __name__ == "__main__":
     migrate()
     autostock.start()  # автосписание просрочки
     print(f"[персонал] http://localhost:{PORT} — пароль: STAFF_PASSWORD в .env", flush=True)
-    app.run(host="127.0.0.1", port=PORT)
+    app.run(host="127.0.0.1", port=PORT, load_dotenv=False)  # .env читает config.py
