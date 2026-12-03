@@ -64,7 +64,7 @@ INSERT INTO "ingredient" VALUES(17,'Круассан','шт',7.0,5.0,2,2,350.0,1
 INSERT INTO "ingredient" VALUES(18,'Маффин','шт',20.0,5.0,3,2,300.0,1.0);
 INSERT INTO "ingredient" VALUES(19,'Чизкейк','шт',10.0,3.0,4,2,650.0,1.0);
 INSERT INTO "ingredient" VALUES(20,'Сэндвич','шт',8.0,3.0,2,2,750.0,1.0);
-INSERT INTO "ingredient" VALUES(21,'Сироп ваниль','мл',0.0,150.0,NULL,3,4500.0,1000.0);
+INSERT INTO "ingredient" VALUES(21,'Сироп ваниль','мл',3000.0,150.0,NULL,3,4500.0,1000.0);
 INSERT INTO "ingredient" VALUES(22,'Молоко овсяное','мл',13390.0,1000.0,30,1,1900.0,1000.0);
 INSERT INTO "ingredient" VALUES(23,'Молоко миндальное','мл',6000.0,1000.0,30,1,2300.0,1000.0);
 INSERT INTO "ingredient" VALUES(24,'Молоко безлактозное','мл',6000.0,1000.0,30,1,900.0,1000.0);
